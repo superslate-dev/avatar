@@ -208,14 +208,19 @@ function escapeHtml(value: string): string {
     .replaceAll('"', '&quot;')
 }
 
+const graphemeSegmenter =
+  typeof globalThis.Intl?.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, {granularity: 'grapheme'})
+    : undefined
+
 export function normalizeInitials(value: string | undefined): string {
   const trimmed = value?.trim()
   if (!trimmed) return ''
-  const segmenter = new Intl.Segmenter(undefined, {granularity: 'grapheme'})
-  return [...segmenter.segment(trimmed.toLocaleUpperCase())]
-    .slice(0, 2)
-    .map(segment => segment.segment)
-    .join('')
+  const upper = trimmed.toLocaleUpperCase()
+  const graphemes = graphemeSegmenter
+    ? Array.from(graphemeSegmenter.segment(upper), segment => segment.segment)
+    : Array.from(upper)
+  return graphemes.slice(0, 2).join('')
 }
 
 function paletteForType(

@@ -66,6 +66,21 @@ describe('@superslate/avatar', () => {
     expect(custom).toContain('>🫶🏽A</text>')
   })
 
+  it('still loads and splits initials by code point where Intl.Segmenter is missing', () => {
+    const svgModule = JSON.stringify(new URL('../src/core/svg.ts', import.meta.url).href)
+    const result = Bun.spawnSync(
+      [
+        process.execPath,
+        '-e',
+        `delete Intl.Segmenter; const {normalizeInitials} = await import(${svgModule}); console.log(JSON.stringify([normalizeInitials(' ada '), normalizeInitials('🫶🏽a')]))`,
+      ],
+      {stdout: 'pipe', stderr: 'pipe'},
+    )
+
+    expect(new TextDecoder().decode(result.stderr)).toBe('')
+    expect(JSON.parse(new TextDecoder().decode(result.stdout))).toEqual(['AD', '🫶🏽'])
+  })
+
   it('uses size as display scale without recalculating internal geometry', () => {
     const options = {
       shape: 'ember' as const,

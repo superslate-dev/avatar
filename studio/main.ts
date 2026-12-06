@@ -739,43 +739,42 @@ function downloadBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function rasterizeSvg(svg: string, size: number, format: 'png' | 'jpg'): Promise<Blob> {
+function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const source = new Blob([svg], {type: 'image/svg+xml'})
-    const url = URL.createObjectURL(source)
     const image = new Image()
-    image.onload = () => {
-      try {
-        const canvas = document.createElement('canvas')
-        canvas.width = size
-        canvas.height = size
-        const context = canvas.getContext('2d')
-        if (!context) throw new Error('Canvas is unavailable')
-        if (format === 'jpg') {
-          context.fillStyle = currentAppearance() === 'dark' ? '#04080c' : '#ffffff'
-          context.fillRect(0, 0, size, size)
-        }
-        context.drawImage(image, 0, 0, size, size)
-        canvas.toBlob(
-          blob => {
-            URL.revokeObjectURL(url)
-            if (blob) resolve(blob)
-            else reject(new Error('Raster export failed'))
-          },
-          format === 'jpg' ? 'image/jpeg' : 'image/png',
-          format === 'jpg' ? 0.92 : undefined,
-        )
-      } catch (error) {
-        URL.revokeObjectURL(url)
-        reject(error)
-      }
-    }
-    image.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('SVG could not be rasterized'))
-    }
-    image.src = url
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('SVG could not be rasterized'))
+    image.src = src
   })
+}
+
+async function rasterizeSvg(svg: string, size: number, format: 'png' | 'jpg'): Promise<Blob> {
+  const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
+  try {
+    const image = await loadImage(url)
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Canvas is unavailable')
+    if (format === 'jpg') {
+      context.fillStyle = currentAppearance() === 'dark' ? '#04080c' : '#ffffff'
+      context.fillRect(0, 0, size, size)
+    }
+    context.drawImage(image, 0, 0, size, size)
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        blob => {
+          if (blob) resolve(blob)
+          else reject(new Error('Raster export failed'))
+        },
+        format === 'jpg' ? 'image/jpeg' : 'image/png',
+        format === 'jpg' ? 0.92 : undefined,
+      )
+    })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 const exportFormatSelect = byId<HTMLSelectElement>('export-format')
@@ -822,7 +821,7 @@ compactLayout.addEventListener('change', () => {
   render()
 })
 
-if (['localhost', '127.0.0.1', '::1'].includes(location.hostname)) {
+if (import.meta.env.DEV && ['localhost', '127.0.0.1', '::1'].includes(location.hostname)) {
   void import('./gradient-lab').then(({initGradientLab}) => {
     gradientLab = initGradientLab({
       state,

@@ -9,7 +9,10 @@ export interface AvatarProps extends AvatarOptions {
 
 export function Avatar({className, style, ...options}: AvatarProps): React.ReactElement {
   const optionsKey = JSON.stringify(options)
-  const avatar = React.useMemo(() => createAvatar(options), [optionsKey])
+  const avatar = React.useMemo(
+    () => createAvatar(JSON.parse(optionsKey) as AvatarOptions),
+    [optionsKey],
+  )
   return (
     <span
       className={className}
