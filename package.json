@@ -69,7 +69,7 @@
     "build:studio": "vite build",
     "dev": "vite --host",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "bun test --parallel --randomize",
     "smoke": "node -e \"const m=require('./dist/index.cjs');if(typeof m.createAvatar!=='function')throw new Error('cjs entry broken')\" && node --input-type=module -e \"import('./dist/index.js').then(m=>{if(typeof m.createAvatar!=='function')throw new Error('esm entry broken')})\" && node dist/cli.js help > /dev/null",
     "preview:assets": "node scripts/generate-preview.mjs",
