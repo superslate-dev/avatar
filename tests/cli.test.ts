@@ -5,7 +5,7 @@ import {join, resolve} from 'node:path'
 
 const cliEntry = resolve(import.meta.dir, '../src/cli.ts')
 
-function runCli(args: string[]): {exitCode: number; stdout: string; stderr: string} {
+function runCli(args: string[]): {exitCode: number | null; stdout: string; stderr: string} {
   const result = Bun.spawnSync(['bun', cliEntry, ...args], {
     stdout: 'pipe',
     stderr: 'pipe',
